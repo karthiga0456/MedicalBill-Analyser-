@@ -1,0 +1,117 @@
+================================================================================
+                    APOLLO HOSPITALS DELHI
+                    Consultation & Treatment Bill
+================================================================================
+
+Patient Name: Rajesh Kumar                    Patient ID: APL-2026-089234
+Date of Admission: 20-Jan-2026                Date of Discharge: 25-Jan-2026
+Doctor: Dr. Amit Sharma (Cardiology)          Ward: General Ward - 301B
+Hospital Registration No: APL-2026-89234
+
+================================================================================
+                            ITEMIZED CHARGES
+================================================================================
+
+ACCOMMODATION CHARGES:
+  Room Rent - General Ward (5 days @ Rs. 2,500/day)           Rs. 12,500.00
+  Nursing Care Charges                                         Rs. 2,500.00
+  
+Subtotal Accommodation:                                        Rs. 15,000.00
+
+CONSULTATION & MEDICAL SERVICES:
+  Cardiologist Consultation (2 visits @ Rs. 1,500 each)       Rs. 3,000.00
+  General Physician Visit                                      Rs. 1,000.00
+  Pathology Test - ECG                                         Rs. 1,200.00
+  Pathology Test - Troponin I                                  Rs. 2,500.00
+  Pathology Test - Lipid Profile                               Rs. 1,800.00
+  
+Subtotal Medical Services:                                     Rs. 9,500.00
+
+DIAGNOSTIC PROCEDURES:
+  2D Echo Cardiography                                         Rs. 8,000.00
+  Cardiac Stress Test                                          Rs. 5,500.00
+  Chest X-Ray (2 films)                                        Rs. 2,000.00
+  CT Scan Chest (High Resolution)                              Rs. 12,000.00
+  
+Subtotal Diagnostic:                                           Rs. 27,500.00
+
+MEDICATIONS & SUPPLIES:
+  Antibiotics - Cefixime 200mg (10 tablets)                    Rs. 850.00
+  Antihypertensive - Amlodipine 5mg (20 tablets)               Rs. 320.00
+  Antiplatelet - Aspirin 75mg (30 tablets)                     Rs. 180.00
+  Cardiac Supplement - CoQ10 100mg (30 caps)                   Rs. 950.00
+  IV Fluids & Saline (3 units)                                 Rs. 1,500.00
+  Injection - Heparin (5ml vial)                               Rs. 2,200.00
+  Dressing & Bandages                                          Rs. 350.00
+  
+Subtotal Medications:                                          Rs. 6,350.00
+
+LABORATORY TESTS:
+  Complete Blood Count                                         Rs. 600.00
+  Liver Function Test                                          Rs. 850.00
+  Kidney Function Test                                         Rs. 750.00
+  Blood Sugar Test (Fasting)                                   Rs. 250.00
+  Thyroid Profile                                              Rs. 1,200.00
+  
+Subtotal Laboratory:                                           Rs. 3,650.00
+
+MISCELLANEOUS CHARGES:
+  Processing & Documentation Fee                               Rs. 500.00
+  Hospital Administration Charges                              Rs. 1,000.00
+  Parking & Facility Charges                                   Rs. 500.00
+  Oxygen Supplementation (2 days)                              Rs. 1,500.00
+  
+Subtotal Miscellaneous:                                        Rs. 3,500.00
+
+================================================================================
+                            BILL SUMMARY
+================================================================================
+
+Total Charges                                                  Rs. 65,500.00
+
+INSURANCE COVERAGE APPLIED:
+Insurance Provider: Star Health Insurance (Policy #SH-2025-456789)
+Coverage Limit: Rs. 5,00,000
+Patient Deductible: Rs. 2,500
+
+Coverage Breakdown:
+- Room Rent Covered (Rs. 2,500/day limit): Rs. 12,500.00
+- Doctor Consultation Covered (100%): Rs. 4,000.00
+- Diagnostic Tests Covered (80%): Rs. 22,000.00
+- Medicines Covered (50%): Rs. 3,175.00
+- Lab Tests Covered (100%): Rs. 3,650.00
+- Hospital Administration: Not Covered
+
+Total Insurance Covered Amount:                                Rs. 45,325.00
+Deductible Applicable:                                         Rs. 2,500.00
+Insurance Pays:                                                Rs. 42,825.00
+
+Patient's Responsibility (Out of Pocket):
+Total Bill - Insurance Coverage + Deductible                   Rs. 25,175.00
+
+Breakdown of Patient Payment:
+- Room Rent (Balance): Rs. 0.00
+- Doctor Consultation (Balance): Rs. 0.00
+- Diagnostic Tests (20% + Balance): Rs. 5,500.00
+- Medicines (50% + Balance): Rs. 3,175.00
+- Lab Tests: Rs. 0.00
+- Miscellaneous (Not Covered): Rs. 3,500.00
+- Deductible: Rs. 2,500.00
+- Hospital Admin Charges (Not Covered): Rs. 1,000.00
+
+TOTAL PATIENT PAYS:                                            Rs. 15,675.00
+
+================================================================================
+                    PAYMENT TERMS & CONDITIONS
+================================================================================
+
+1. Payment should be made within 3 working days from the date of discharge.
+2. Cheques should be drawn in favor of "Apollo Hospitals Delhi".
+3. No refund will be provided for advance payments against treatment.
+4. Treatment charges are subject to revision if additional procedures/tests
+   are performed as per medical necessity.
+
+                        Authorized Signature: _______________
+                        Date: 25-Jan-2026
+
+================================================================================
