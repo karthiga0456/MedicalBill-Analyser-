@@ -28,8 +28,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+UPLOAD_DIR = Path(__file__).parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+# Map display names to plan keys
+PLAN_NAME_TO_KEY = {
+    "Star Health Insurance": "star-health",
+    "HDFC ERGO Health Insurance": "hdfc-ergo", 
+    "ICICI Lombard Health Insurance": "icici-lombard",
+    "Government – Ayushman Bharat": "ayushman-bharat",
+    "Employer Provided Health Insurance": "employer-provided",
+    "No Insurance": "no-insurance"
+}
 
 # Request timeout (seconds) - AI processing may take time
 REQUEST_TIMEOUT = 120  # 2 minutes for OCR + NLP processing
@@ -62,29 +72,59 @@ async def analyze_bill(
 
         logger.info(f"Starting analysis for plan: {insurance_plan}, file: {bill.filename}")
 
+        # Normalize insurance plan name to key
+        insurance_plan_key = PLAN_NAME_TO_KEY.get(insurance_plan.strip(), insurance_plan.lower().replace(" ", "-"))
+        logger.info(f"Normalized plan '{insurance_plan}' to key '{insurance_plan_key}'")
+
         # Save uploaded bill to temporary location
         bill_path = os.path.join(UPLOAD_DIR, bill.filename)
         try:
+            content = await bill.read()
+            if not content:
+                raise HTTPException(status_code=400, detail="Uploaded file is empty")
+            
+            logger.info(f"Saving file {bill.filename}, size: {len(content)} bytes")
             with open(bill_path, "wb") as buffer:
-                content = await bill.read()
-                if not content:
-                    raise HTTPException(status_code=400, detail="Bill file is empty")
                 buffer.write(content)
             logger.info(f"Bill saved to {bill_path}")
-        except IOError as e:
+        except Exception as e:
             logger.error(f"Failed to save bill file: {e}")
-            raise HTTPException(status_code=500, detail="Failed to save bill file")
+            raise HTTPException(status_code=500, detail="Failed to save uploaded file")
 
         # Run AI processing with timeout (OCR + NLP)
         try:
-            logger.info("Starting OCR extraction (may take a few seconds)...")
-            extracted_text = extract_text(bill_path)
+            # Check if file is text or image
+            file_extension = os.path.splitext(bill.filename)[1].lower()
+            is_text_file = file_extension in ['.txt', '.csv', '.md']
             
-            if not extracted_text or not extracted_text.strip():
-                logger.warning("OCR returned empty text")
-                extracted_text = ""
-
-            logger.info(f"OCR completed. Text length: {len(extracted_text)}")
+            if is_text_file:
+                logger.info("Reading text file directly...")
+                with open(bill_path, 'r', encoding='utf-8') as f:
+                    extracted_text = f.read()
+                logger.info(f"Text file read. Length: {len(extracted_text)}")
+            else:
+                logger.info("Starting OCR extraction (may take a few seconds)...")
+                extracted_text = extract_text(bill_path)
+                
+                if not extracted_text or len(extracted_text.strip()) < 50:
+                    logger.warning("OCR returned insufficient text, trying to read as text file...")
+                    try:
+                        with open(bill_path, 'r', encoding='utf-8') as f:
+                            extracted_text = f.read()
+                        if extracted_text and len(extracted_text.strip()) >= 50:
+                            logger.info("Successfully read as text file")
+                        else:
+                            raise ValueError("Text file also empty")
+                    except:
+                        logger.warning("OCR returned insufficient text")
+                        raise HTTPException(
+                            status_code=400,
+                            detail="Could not extract sufficient text from the bill image. Please ensure the image is clear and contains readable text, or upload a text file instead."
+                        )
+                
+                logger.info(f"OCR completed. Text length: {len(extracted_text)}")
+                logger.info(f"Sample extracted text: {extracted_text[:500]}...")
+            
             logger.info("Starting AI bill parsing...")
             
             # Parse bill with AI classification
@@ -93,12 +133,12 @@ async def analyze_bill(
 
             # Apply insurance rules for selected plan
             logger.info("Applying insurance rules...")
-            covered, non_covered, errors = apply_rules(items, insurance_plan)
+            covered, non_covered, errors = apply_rules(items, insurance_plan_key)
             logger.info(f"Rules applied. Covered: {covered}, Non-covered: {non_covered}, Errors: {len(errors)}")
 
             # Find better alternative plans
             logger.info("Finding alternative insurance plans...")
-            alternatives = find_best_alternatives(items, insurance_plan)
+            alternatives = find_best_alternatives(items, insurance_plan_key)
             logger.info(f"Found {len(alternatives)} alternative plans")
 
         except asyncio.TimeoutError:

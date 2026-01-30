@@ -1,5 +1,3 @@
-import spacy
-import openai
 import os
 import json
 import logging
@@ -10,20 +8,38 @@ logger = logging.getLogger(__name__)
 # Load OpenAI API key from environment
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
+# Lazy import for OpenAI
+_openai = None
+
+def _get_openai():
+    """Lazy import of OpenAI to avoid startup issues."""
+    global _openai
+    if _openai is None:
+        try:
+            import openai
+            _openai = openai
+        except ImportError:
+            _openai = None
+    return _openai
+
 try:
-    nlp = spacy.load("en_core_web_sm")
-except OSError:
-    print("Warning: spaCy model en_core_web_sm not found. Install with: python -m spacy download en_core_web_sm")
+    import spacy
+    SPACY_AVAILABLE = True
+    nlp = None  # Load lazily
+except ImportError:
+    SPACY_AVAILABLE = False
     nlp = None
 
 CATEGORY_KEYWORDS = {
-    "room": ["room", "icu", "ward", "bed", "accommodation", "ac", "non-ac", "nursing", "ward rent"],
-    "doctor": ["doctor", "consultation", "surgeon", "physician", "consultant", "specialist", "fee", "visit"],
-    "medicine": ["tablet", "injection", "drug", "medicine", "pharma", "medication", "syrup", "capsule"],
-    "lab": ["test", "lab", "laboratory", "scan", "x-ray", "xray", "ultrasound", "mri", "ct", "pathology"],
-    "procedure": ["procedure", "surgery", "operation", "operative", "anesthesia", "anaesthesia"],
-    "diagnostic": ["diagnostic", "imaging", "radiology", "ecg", "ekg"],
-    "implant": ["implant", "stent", "pacemaker", "prosthetic"],
+    "room": ["room", "icu", "ward", "bed", "accommodation", "ac", "non-ac", "nursing", "ward rent", "stay", "admission", "hospitalization"],
+    "doctor": ["doctor", "consultation", "surgeon", "physician", "consultant", "specialist", "fee", "visit", "cardiologist", "physician", "neurosurgeon", "orthopedic"],
+    "medicine": ["tablet", "injection", "drug", "medicine", "pharma", "medication", "syrup", "capsule", "caps", "antibiotic", "painkiller", "insulin", "vaccine", "antihypertensive", "antiplatelet", "supplement"],
+    "diagnostic": ["diagnostic", "imaging", "radiology", "ecg", "ekg", "echo", "echocardiography", "stress test", "treadmill", "holter", "scan", "x-ray", "xray", "ultrasound", "mri", "ct", "treadmill test"],
+    "lab": ["lab", "laboratory", "pathology", "blood", "urine", "cbc", "troponin", "lipid", "liver function", "kidney function", "thyroid", "blood sugar", "glucose", "test"],
+    "procedure": ["procedure", "surgery", "operation", "operative", "anesthesia", "anaesthesia", "catheterization", "angioplasty", "bypass", "laparoscopy"],
+    "implant": ["implant", "stent", "pacemaker", "prosthetic", "valve", "joint", "knee", "hip", "shoulder"],
+    "therapy": ["therapy", "physiotherapy", "rehab", "rehabilitation", "dialysis", "chemotherapy", "radiation", "oxygen", "ventilator"],
+    "supplies": ["dressing", "bandage", "suture", "catheter", "tube", "iv", "fluid", "saline", "oxygen", "mask", "gloves"],
 }
 
 def classify_line_with_ai(line: str) -> dict:
@@ -40,18 +56,33 @@ def classify_line_with_ai(line: str) -> dict:
         return {"category": category, "confidence": 0.8, "explanation": "Classified using keyword matching"}
 
     try:
+        openai = _get_openai()
+        if not openai:
+            raise ImportError("OpenAI not available")
+            
         prompt = f"""Classify this medical bill line item into one of these categories: 
-        room, doctor, medicine, lab, procedure, diagnostic, implant, or other.
+        room (accommodation, ward, bed charges), 
+        doctor (consultation, specialist fees), 
+        medicine (drugs, tablets, injections), 
+        lab (tests, pathology, blood work), 
+        procedure (surgery, operations, anesthesia), 
+        diagnostic (scans, x-rays, imaging), 
+        implant (stents, pacemakers, prosthetics), 
+        therapy (physio, dialysis, chemo), 
+        supplies (bandages, iv fluids, equipment), 
+        or other.
         
         Line: "{line}"
+        
+        Consider the context and common medical billing terms. Be precise.
         
         Respond with JSON: {{"category": "category_name", "confidence": 0.0-1.0, "explanation": "brief reason"}}"""
 
         response = openai.ChatCompletion.create(
-            model="gpt-3.5-turbo",
+            model="gpt-4",
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=100,
-            temperature=0.3,
+            max_tokens=150,
+            temperature=0.2,
         )
 
         result_text = response.choices[0].message.content.strip()
@@ -66,26 +97,49 @@ def classify_line_with_ai(line: str) -> dict:
 
 def classify_line_spacy(line: str) -> str:
     """Classify using spaCy and keywords (fallback method)."""
-    if not line or not line.strip():
-        return "other"
-
+    global nlp
     line_lower = line.lower()
-
-    if nlp:
-        doc = nlp(line_lower)
-        for token in doc:
-            for category, keywords in CATEGORY_KEYWORDS.items():
-                if token.text in keywords or token.lemma_ in keywords:
-                    return category
+    
+    if SPACY_AVAILABLE:
+        # Load nlp model lazily
+        if nlp is None:
+            try:
+                import spacy
+                nlp = spacy.load("en_core_web_sm")
+                logger.info("spaCy model loaded successfully")
+            except OSError:
+                logger.warning("spaCy model en_core_web_sm not found")
+                nlp = None
         
-        doc_text = " ".join([token.text for token in doc])
-        for category, keywords in CATEGORY_KEYWORDS.items():
-            if any(kw in doc_text for kw in keywords):
-                return category
+        if nlp:
+            doc = nlp(line_lower)
+            for token in doc:
+                for category, keywords in CATEGORY_KEYWORDS.items():
+                    if token.text in keywords or token.lemma_ in keywords:
+                        return category
+            
+            doc_text = " ".join([token.text for token in doc])
+            for category, keywords in CATEGORY_KEYWORDS.items():
+                if any(kw in doc_text for kw in keywords):
+                    return category
     else:
+        # Improved keyword matching: prioritize categories with more specific/long keywords
+        # and count matches to choose the best category
+        category_scores = {}
+        
         for category, keywords in CATEGORY_KEYWORDS.items():
-            if any(kw in line_lower for kw in keywords):
-                return category
+            score = 0
+            for kw in keywords:
+                if kw in line_lower:
+                    # Give higher score for longer, more specific keywords
+                    score += len(kw) * line_lower.count(kw)
+            if score > 0:
+                category_scores[category] = score
+        
+        if category_scores:
+            # Return category with highest score
+            best_category = max(category_scores, key=category_scores.get)
+            return best_category
 
     return "other"
 

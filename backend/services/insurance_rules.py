@@ -20,7 +20,7 @@ def apply_rules(items, plan):
 
     plan_info = INSURANCE_PLANS[plan]
     room_limit = plan_info.get("room_limit", 2000)
-    medicine_coverage_pct = plan_info.get("medicine_coverage", 50)  # percentage
+    medicine_coverage_pct = 100 if plan_info.get("medicine_coverage", False) else 0
     doctor_coverage_pct = plan_info.get("doctor_coverage", 100)
     lab_coverage_pct = plan_info.get("lab_coverage", 80)
     diagnostic_coverage_pct = plan_info.get("diagnostic_coverage", 80)
